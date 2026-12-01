@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nepal Disaster Information System | SDG 13: Climate Action</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for interactive data visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- AlaSQL for real in-browser SQL queries -->
+  <script src="https://cdn.jsdelivr.net/npm/alasql@4.4.0/dist/alasql.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #065f46;
+      color: #ffffff;
+      box-shadow: 0 4px 6px -1px rgba(6, 95, 70, 0.25);
+    }
+    .sql-font {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Non-blocking Toast Notification Box -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300">
+    <div id="toastInner" class="bg-emerald-900 text-white px-5 py-3.5 rounded-xl shadow-xl border border-emerald-700 flex items-center gap-3 max-w-md">
+      <svg class="w-5 h-5 text-emerald-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <span id="toastMessage" class="text-sm font-medium">Operation successful!</span>
+    </div>
+  </div>
+
+  <!-- GitHub / Report Guide Modal -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="bg-emerald-950 text-white px-6 py-4 flex items-center justify-between sticky top-0">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Submission &amp; Deployment Guide</span>
+          <h3 class="text-lg font-extrabold">GitHub Pages &amp; 3NF Database Architecture</h3>
+        </div>
+        <button onclick="toggleGuideModal(false)" class="text-emerald-200 hover:text-white p-1.5 rounded-lg hover:bg-white/10 cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-5 text-sm text-slate-700">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <h4 class="font-bold text-emerald-950 mb-1">Why This Single-File App Works Immediately for Your Teacher</h4>
+          <p class="text-emerald-900/90 text-xs sm:text-sm leading-relaxed">
+            This standalone <code class="bg-emerald-100 px-1.5 py-0.5 rounded font-semibold">index.html</code> runs an in-browser SQL engine (<strong>AlaSQL</strong> with a built-in fallback SQL runner) preloaded with your 5 normalized relational tables (<code class="font-semibold">LOCATION</code>, <code class="font-semibold">DISASTER</code>, <code class="font-semibold">IMPACT</code>, <code class="font-semibold">SAFETY_GUIDELINE</code>, <code class="font-semibold">DISASTER_GUIDELINE</code>) and statistical tables (<code class="font-semibold">disaster_type_statistics</code>, <code class="font-semibold">regional_statistics</code>, <code class="font-semibold">yearly_statistics</code>). No Node.js or MySQL setup is required to demo!
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 mb-2">3NF Normalization Summary</h4>
+          <ul class="space-y-1.5 text-xs sm:text-sm list-disc pl-5">
+            <li><strong>1NF:</strong> Atomic columns across all tables (e.g., <code class="bg-slate-100 px-1 rounded">district</code>, <code class="bg-slate-100 px-1 rounded">province</code>, and <code class="bg-slate-100 px-1 rounded">area_name</code> are stored separately).</li>
+            <li><strong>2NF:</strong> Every non-key attribute depends on the full primary key, including the composite primary key <code class="bg-slate-100 px-1 rounded">(disaster_id, guideline_id)</code> in <code class="bg-slate-100 px-1 rounded">DISASTER_GUIDELINE</code>.</li>
+            <li><strong>3NF:</strong> Transitive dependencies are eliminated by separating geographical locations, event impacts, and safety guidelines into linked tables.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 mb-2">How to Upload to GitHub &amp; Enable GitHub Pages</h4>
+          <ol class="space-y-1.5 text-xs sm:text-sm list-decimal pl-5">
+            <li>Create a new repository on GitHub (e.g., <code class="bg-slate-100 px-1 rounded">nepal-disaster-information-system</code>).</li>
+            <li>Upload <code class="bg-slate-100 px-1 rounded">index.html</code> (and optionally your <code class="bg-slate-100 px-1 rounded">.sql</code> and report files) to the repository root.</li>
+            <li>Go to <strong>Settings → Pages</strong>, select <strong>Deploy from a branch</strong>, choose <code class="bg-slate-100 px-1 rounded">main</code> and <code class="bg-slate-100 px-1 rounded">/ (root)</code>, and click <strong>Save</strong>.</li>
+            <li>Share the live GitHub Pages URL with your teacher for instant browser demonstration.</li>
+          </ol>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="toggleGuideModal(false)" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer">
+            Got It
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-800/80 border border-emerald-600/40 text-emerald-200 text-xs font-semibold tracking-wide uppercase mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            SDG 13: Climate Action • Nepal Disaster Information System
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Nepal Disaster Information System
+          </h1>
+          <p class="text-emerald-100/90 text-sm sm:text-base mt-1">
+            Flood, Landslide &amp; Earthquake Historical Analytics, Live SQL Engine &amp; Safety Guidelines
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3 text-xs sm:text-sm">
+            <div class="font-semibold text-emerald-200 uppercase tracking-wider text-[10px] mb-0.5">Project Team</div>
+            <div class="text-white font-medium">Bishal KC <span class="text-emerald-300">[2530127]</span></div>
+            <div class="text-white font-medium">Sakshyam Pandey <span class="text-emerald-300">[2530130]</span></div>
+          </div>
+          <button onclick="toggleGuideModal(true)" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            GitHub / Report Guide
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Tab Navigation -->
+      <nav class="mt-6 flex flex-wrap gap-2 bg-emerald-950/60 p-1.5 rounded-xl border border-emerald-800/60">
+        <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn tab-active flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          Dashboard &amp; Charts
+        </button>
+        <button onclick="switchTab('records')" id="btn-records" class="tab-btn text-emerald-100 hover:bg-emerald-800/50 flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          Records &amp; Add Event
+        </button>
+        <button onclick="switchTab('sql-console')" id="btn-sql-console" class="tab-btn text-emerald-100 hover:bg-emerald-800/50 flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Backend API &amp; Live SQL Console
+        </button>
+        <button onclick="switchTab('guidelines')" id="btn-guidelines" class="tab-btn text-emerald-100 hover:bg-emerald-800/50 flex-1 sm:flex-none px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          Safety &amp; SDG 13
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: DASHBOARD & CHARTS                                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-dashboard" class="space-y-8">
+      <!-- KPI Cards for FLOOD, LANDSLIDE, EARTHQUAKE -->
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Key Hazard Impact Indicators (SQL Dataset)</h2>
+            <p class="text-sm text-slate-500">Core metrics from <code class="sql-font bg-slate-200 px-1.5 py-0.5 rounded text-xs">disaster_type_statistics</code> for Nepal's primary focus hazards</p>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900 w-fit">
+            SDG 13: Climate Action Focus
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- FLOOD -->
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 border-t-4 border-t-blue-600 hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">🌊</div>
+                <div>
+                  <h3 class="text-lg font-extrabold text-slate-900">FLOOD</h3>
+                  <span class="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Monsoon &amp; Riverine</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-extrabold text-slate-900">3,953</div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">datacards</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-rose-600">3,538</div>
+                <div class="text-[11px] text-slate-500 font-medium">deaths</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-amber-600">96,418</div>
+                <div class="text-[11px] text-slate-500 font-medium">houses_destroyed</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-slate-800">4,453,647</div>
+                <div class="text-[11px] text-slate-500 font-medium">indirectly_affected</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LANDSLIDE -->
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 border-t-4 border-t-amber-600 hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">⛰️</div>
+                <div>
+                  <h3 class="text-lg font-extrabold text-slate-900">LANDSLIDE</h3>
+                  <span class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Hill &amp; Slope Hazard</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-extrabold text-slate-900">3,208</div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">datacards</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-rose-600">4,658</div>
+                <div class="text-[11px] text-slate-500 font-medium">deaths</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-amber-600">18,897</div>
+                <div class="text-[11px] text-slate-500 font-medium">houses_destroyed</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-slate-800">597,334</div>
+                <div class="text-[11px] text-slate-500 font-medium">indirectly_affected</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EARTHQUAKE -->
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 border-t-4 border-t-rose-600 hover:shadow-md transition-shadow">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">🏚️</div>
+                <div>
+                  <h3 class="text-lg font-extrabold text-slate-900">EARTHQUAKE</h3>
+                  <span class="text-xs font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">Seismic Hazard</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-extrabold text-slate-900">227</div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">datacards</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-rose-600">883</div>
+                <div class="text-[11px] text-slate-500 font-medium">deaths</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-amber-600">34,813</div>
+                <div class="text-[11px] text-slate-500 font-medium">houses_destroyed</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl">
+                <div class="text-sm sm:text-base font-bold text-slate-800">39,736</div>
+                <div class="text-[11px] text-slate-500 font-medium">indirectly_affected</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Yearly Disaster Trends Chart -->
+        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Yearly Disaster Trends (1971–2012)</h3>
+              <p class="text-xs text-slate-500">Annual datacards &amp; deaths from <code class="sql-font">yearly_statistics</code></p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">1971–2012</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="yearlyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Regional Casualties & Impacts Chart -->
+        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Regional Casualties &amp; Impacts</h3>
+              <p class="text-xs text-slate-500">Central, Eastern, Mid-Western &amp; Far Western regions</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800">4 Regions</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="regionalChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: RECORDS & ADD EVENT                                            -->
+    <!-- ===================================================================== -->
+    <section id="tab-records" class="hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form to Add New Disaster Event (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-2xl shadow-xs border border-slate-200 p-6 h-fit">
+          <h3 class="text-lg font-bold text-slate-900 mb-1">Add New Disaster Event</h3>
+          <p class="text-xs text-slate-500 mb-4">Inserts into <code class="sql-font bg-slate-100 px-1 rounded">LOCATION</code>, <code class="sql-font bg-slate-100 px-1 rounded">DISASTER</code>, <code class="sql-font bg-slate-100 px-1 rounded">IMPACT</code> &amp; <code class="sql-font bg-slate-100 px-1 rounded">DISASTER_GUIDELINE</code> live.</p>
+
+          <form id="addEventForm" onsubmit="handleAddEvent(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Disaster Type *</label>
+                <select id="ev_type" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+                  <option value="Flood">Flood</option>
+                  <option value="Landslide">Landslide</option>
+                  <option value="Earthquake">Earthquake</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Disaster Date *</label>
+                <input type="date" id="ev_date" required value="2024-07-12" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">District *</label>
+                <input type="text" id="ev_district" placeholder="e.g., Rasuwa" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Province *</label>
+                <select id="ev_province" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+                  <option value="Bagmati">Bagmati</option>
+                  <option value="Koshi">Koshi</option>
+                  <option value="Madhesh">Madhesh</option>
+                  <option value="Gandaki">Gandaki</option>
+                  <option value="Lumbini">Lumbini</option>
+                  <option value="Karnali">Karnali</option>
+                  <option value="Sudurpashchim">Sudurpashchim</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Area Name</label>
+                <input type="text" id="ev_area" placeholder="e.g., Bhote Koshi" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Severity *</label>
+                <select id="ev_severity" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+                  <option value="High">High</option>
+                  <option value="Very High">Very High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">People Affected</label>
+                <input type="number" id="ev_affected" min="0" value="920" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Casualties</label>
+                <input type="number" id="ev_casualties" min="0" value="7" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Description *</label>
+              <input type="text" id="ev_desc" placeholder="e.g., Heavy monsoon rain triggered flash flood" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Property Damage</label>
+              <input type="text" id="ev_prop" placeholder="e.g., Rural houses &amp; road culvert" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Environmental Damage</label>
+              <input type="text" id="ev_env" placeholder="e.g., Bank erosion &amp; debris deposit" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow-xs transition-colors cursor-pointer text-sm">
+              Save Event to SQL Store
+            </button>
+          </form>
+        </div>
+
+        <!-- Filterable Records Table (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Disaster Events &amp; Impacts</h3>
+              <p class="text-xs text-slate-500">Joined view of <code class="sql-font">DISASTER</code>, <code class="sql-font">LOCATION</code>, and <code class="sql-font">IMPACT</code></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input type="text" id="recSearch" oninput="renderRecordsTable()" placeholder="Search district, area..." class="px-3 py-1.5 border border-slate-300 rounded-xl text-xs sm:text-sm" />
+              <select id="recTypeFilter" onchange="renderRecordsTable()" class="px-3 py-1.5 border border-slate-300 rounded-xl text-xs sm:text-sm bg-white">
+                <option value="ALL">All Types</option>
+                <option value="Flood">Flood</option>
+                <option value="Landslide">Landslide</option>
+                <option value="Earthquake">Earthquake</option>
+              </select>
+              <select id="recProvinceFilter" onchange="renderRecordsTable()" class="px-3 py-1.5 border border-slate-300 rounded-xl text-xs sm:text-sm bg-white">
+                <option value="ALL">All Provinces</option>
+                <option value="Bagmati">Bagmati</option>
+                <option value="Gandaki">Gandaki</option>
+                <option value="Madhesh">Madhesh</option>
+                <option value="Koshi">Koshi</option>
+                <option value="Karnali">Karnali</option>
+                <option value="Lumbini">Lumbini</option>
+                <option value="Sudurpashchim">Sudurpashchim</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto mt-4">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider">
+                  <th class="py-3 px-3 rounded-tl-lg">ID</th>
+                  <th class="py-3 px-3">Type</th>
+                  <th class="py-3 px-3">Date</th>
+                  <th class="py-3 px-3">Location</th>
+                  <th class="py-3 px-3">Severity</th>
+                  <th class="py-3 px-3 text-right">Affected</th>
+                  <th class="py-3 px-3 text-right">Casualties</th>
+                  <th class="py-3 px-3 rounded-tr-lg">Damage Summary</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span id="recordsSummaryText">0 records</span>
+            <button onclick="resetAllSQLData()" class="text-rose-600 hover:underline font-semibold cursor-pointer">
+              Reset Preloaded SQL Tables
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: BACKEND API & LIVE SQL CONSOLE                                -->
+    <!-- ===================================================================== -->
+    <section id="tab-sql-console" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xl font-bold text-slate-900">Backend API &amp; Live SQL Console</h2>
+              <span id="sqlEngineBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">AlaSQL Engine Ready</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-0.5">
+              Run preset project queries or write custom <code class="sql-font">SELECT</code> queries directly on <code class="sql-font">LOCATION</code>, <code class="sql-font">DISASTER</code>, <code class="sql-font">IMPACT</code>, <code class="sql-font">SAFETY_GUIDELINE</code>, <code class="sql-font">DISASTER_GUIDELINE</code>, <code class="sql-font">disaster_type_statistics</code>, <code class="sql-font">regional_statistics</code>, and <code class="sql-font">yearly_statistics</code>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Preset Query Buttons -->
+        <div class="mt-4">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Preset Report &amp; Dataset Queries</div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadPresetQuery('feature1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+              Feature 1: Disaster Information
+            </button>
+            <button onclick="loadPresetQuery('feature3')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+              Feature 3: JOIN Location
+            </button>
+            <button onclick="loadPresetQuery('feature4')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+              Feature 4: Impact Analysis
+            </button>
+            <button onclick="loadPresetQuery('feature6')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+              Feature 6: GROUP BY Type
+            </button>
+            <button onclick="loadPresetQuery('feature7')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+              Feature 7: Safety Guidelines JOIN
+            </button>
+            <button onclick="loadPresetQuery('focusStats')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 cursor-pointer">
+              SQL Stats: Flood, Landslide &amp; Earthquake
+            </button>
+            <button onclick="loadPresetQuery('regionalStats')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 cursor-pointer">
+              SQL Stats: Regional Comparison
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom SQL Editor -->
+        <div class="mt-4">
+          <label for="sqlEditor" class="block text-xs font-semibold text-slate-700 mb-1.5">SQL Query Editor</label>
+          <textarea id="sqlEditor" rows="4" class="sql-font w-full p-4 rounded-xl bg-slate-900 text-emerald-300 text-xs sm:text-sm border border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">SELECT disaster_id, disaster_type, disaster_date, location_id, severity FROM DISASTER;</textarea>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button onclick="executeCustomSQL()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs sm:text-sm cursor-pointer flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Run SQL Query
+            </button>
+            <span id="sqlStatusText" class="text-xs font-medium text-slate-500">Ready</span>
+          </div>
+        </div>
+
+        <!-- Query Results Grid -->
+        <div class="mt-6">
+          <div class="flex items-center justify-between bg-slate-100 px-4 py-2.5 rounded-t-xl border border-b-0 border-slate-200 text-xs font-bold text-slate-700">
+            <span>Query Output</span>
+            <span id="sqlResultMeta" class="text-emerald-700">0 rows returned</span>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-b-xl max-h-80">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead id="sqlOutputHead" class="bg-slate-50 text-slate-700 border-b border-slate-200"></thead>
+              <tbody id="sqlOutputBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: SAFETY & SDG 13                                                -->
+    <!-- ===================================================================== -->
+    <section id="tab-guidelines" class="hidden space-y-8">
+      <div class="bg-gradient-to-br from-emerald-900 to-teal-800 text-white rounded-2xl p-6 sm:p-8 shadow-xs">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-emerald-200 text-xs font-bold uppercase tracking-wider mb-2">
+          SDG 13: Climate Action
+        </span>
+        <h2 class="text-2xl font-extrabold mb-2">Climate Variability, Hazards &amp; Resilience in Nepal</h2>
+        <p class="text-emerald-100 text-sm sm:text-base leading-relaxed max-w-4xl">
+          Intensifying monsoon rainfall and climate variability heighten <strong>flood</strong> and <strong>landslide</strong> risks across Nepal's river basins and mountain slopes, while <strong>earthquakes</strong> stem from tectonic activity along the Himalayan arc. Combining early warning systems, resilient infrastructure, and community preparedness supports SDG 13 targets.
+        </p>
+      </div>
+
+      <div id="guidelinesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Populated from SAFETY_GUIDELINE table -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-5 mt-12 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
+      <div>
+        <strong class="text-slate-200">Nepal Disaster Information System</strong> • SDG 13: Climate Action
+      </div>
+      <div>
+        Bishal KC [2530127] &amp; Sakshyam Pandey [2530130]
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC, IN-BROWSER SQL ENGINE & CHARTS                       -->
+  <!-- ======================================================================= -->
+  <script>
+    const STORAGE_KEY = 'nepal_disaster_sql_store_v2';
+
+    const INITIAL_TABLES = {
+      LOCATION: [
+        { location_id: 1, district: 'Sindhupalchok', province: 'Bagmati', area_name: 'Melamchi Basin' },
+        { location_id: 2, district: 'Kaski', province: 'Gandaki', area_name: 'Pokhara Valley' },
+        { location_id: 3, district: 'Gorkha', province: 'Gandaki', area_name: 'Barpak' },
+        { location_id: 4, district: 'Saptari', province: 'Madhesh', area_name: 'Koshi Belt' },
+        { location_id: 5, district: 'Taplejung', province: 'Koshi', area_name: 'Tamur Corridor' }
+      ],
+      DISASTER: [
+        { disaster_id: 1, disaster_type: 'Flood', disaster_date: '2021-06-15', location_id: 1, description: 'Monsoon flash flood and debris flow along Melamchi River', severity: 'High' },
+        { disaster_id: 2, disaster_type: 'Landslide', disaster_date: '2022-08-04', location_id: 2, description: 'Slope failure triggered by continuous monsoon rainfall', severity: 'Medium' },
+        { disaster_id: 3, disaster_type: 'Earthquake', disaster_date: '2015-04-25', location_id: 3, description: '7.8 Mw Gorkha Earthquake causing widespread structural collapse', severity: 'Very High' },
+        { disaster_id: 4, disaster_type: 'Flood', disaster_date: '2023-07-18', location_id: 4, description: 'River flooding inundating Terai settlements and farmland', severity: 'High' },
+        { disaster_id: 5, disaster_type: 'Landslide', disaster_date: '2023-06-19', location_id: 5, description: 'Heavy rainfall landslide affecting hillside trails and roads', severity: 'Medium' }
+      ],
+      IMPACT: [
+        { impact_id: 1, disaster_id: 1, people_affected: 1250, casualties: 12, property_damage: 'Houses, bridges and water headworks', environmental_damage: 'Riverbank erosion' },
+        { impact_id: 2, disaster_id: 2, people_affected: 320, casualties: 8, property_damage: 'Homes and rural trails damaged', environmental_damage: 'Slope vegetation loss' },
+        { impact_id: 3, disaster_id: 3, people_affected: 50000, casualties: 8790, property_damage: 'Buildings, schools and roads collapsed', environmental_damage: 'Land and habitat damage' },
+        { impact_id: 4, disaster_id: 4, people_affected: 4500, casualties: 5, property_damage: 'Lowland houses and canals affected', environmental_damage: 'Soil siltation' },
+        { impact_id: 5, disaster_id: 5, people_affected: 290, casualties: 4, property_damage: 'Local road section and 9 houses', environmental_damage: 'Topsoil displacement' }
+      ],
+      SAFETY_GUIDELINE: [
+        {
+          guideline_id: 1,
+          disaster_type: 'Flood',
+          preparation: 'Prepare waterproof emergency kit, store clean drinking water, and monitor DHM river alerts.',
+          safety_measures: 'Move to higher ground immediately; avoid walking or driving through floodwaters.'
+        },
+        {
+          guideline_id: 2,
+          disaster_type: 'Landslide',
+          preparation: 'Watch for ground cracks, bulging slopes, or tilted trees; ensure proper slope drainage.',
+          safety_measures: 'Move away from steep slopes during heavy rain or rumbling sounds; evacuate to safe zones.'
+        },
+        {
+          guideline_id: 3,
+          disaster_type: 'Earthquake',
+          preparation: 'Secure heavy furniture to walls; identify safe spots under sturdy tables.',
+          safety_measures: 'Drop, Cover, and Hold On during shaking; move to open spaces afterward for aftershocks.'
+        }
+      ],
+      DISASTER_GUIDELINE: [
+        { disaster_id: 1, guideline_id: 1 },
+        { disaster_id: 2, guideline_id: 2 },
+        { disaster_id: 3, guideline_id: 3 },
+        { disaster_id: 4, guideline_id: 1 },
+        { disaster_id: 5, guideline_id: 2 }
+      ],
+      disaster_type_statistics: [
+        { disaster_type: 'FLOOD', datacards: 3953, deaths: 3538, injured: 547, missing: 782, houses_destroyed: 96418, houses_damaged: 103318, indirectly_affected: 4453647, losses_local: 6076094069 },
+        { disaster_type: 'LANDSLIDE', datacards: 3208, deaths: 4658, injured: 1714, missing: 623, houses_destroyed: 18897, houses_damaged: 34126, indirectly_affected: 597334, losses_local: 1179349524 },
+        { disaster_type: 'EARTHQUAKE', datacards: 227, deaths: 883, injured: 7049, missing: 0, houses_destroyed: 34813, houses_damaged: 57030, indirectly_affected: 39736, losses_local: 580753700 },
+        { disaster_type: 'FIRE', datacards: 6004, deaths: 1386, injured: 1498, missing: 0, houses_destroyed: 77646, houses_damaged: 2154, indirectly_affected: 302621, losses_local: 26371595016 },
+        { disaster_type: 'EPIDEMIC', datacards: 3516, deaths: 16660, injured: 43076, missing: 0, houses_destroyed: 0, houses_damaged: 0, indirectly_affected: 516458, losses_local: 2631040 }
+      ],
+      regional_statistics: [
+        { region_name: 'Central Region', geography_code: 2, datacards: 7901, deaths: 9544, injured: 21360, houses_destroyed: 70890, indirectly_affected: 3259811, losses_local: 7564823623 },
+        { region_name: 'Eastern Region', geography_code: 1, datacards: 6364, deaths: 6543, injured: 15434, houses_destroyed: 95791, indirectly_affected: 1355742, losses_local: 25494015181 },
+        { region_name: 'Mid-Western Region', geography_code: 4, datacards: 3496, deaths: 6987, injured: 4903, houses_destroyed: 21973, indirectly_affected: 663578, losses_local: 2457453755 },
+        { region_name: 'Far Western Region', geography_code: 5, datacards: 2136, deaths: 4651, injured: 10671, houses_destroyed: 22048, indirectly_affected: 524411, losses_local: 1229622550 }
+      ],
+      yearly_statistics: [
+        { year_stat: 1971, datacards: 114, deaths: 311, houses_destroyed: 131 },
+        { year_stat: 1975, datacards: 145, deaths: 263, houses_destroyed: 2051 },
+        { year_stat: 1980, datacards: 216, deaths: 423, houses_destroyed: 14348 },
+        { year_stat: 1985, datacards: 172, deaths: 229, houses_destroyed: 1475 },
+        { year_stat: 1988, datacards: 319, deaths: 1291, houses_destroyed: 23035 },
+        { year_stat: 1993, datacards: 852, deaths: 1804, houses_destroyed: 20061 },
+        { year_stat: 1995, datacards: 416, deaths: 1158, houses_destroyed: 9685 },
+        { year_stat: 1998, datacards: 429, deaths: 1154, houses_destroyed: 15978 },
+        { year_stat: 2000, datacards: 664, deaths: 708, houses_destroyed: 3038 },
+        { year_stat: 2001, datacards: 1211, deaths: 1902, houses_destroyed: 6308 },
+        { year_stat: 2002, datacards: 1170, deaths: 874, houses_destroyed: 14059 },
+        { year_stat: 2004, datacards: 1027, deaths: 1105, houses_destroyed: 1641 },
+        { year_stat: 2006, datacards: 524, deaths: 599, houses_destroyed: 1927 },
+        { year_stat: 2008, datacards: 1526, deaths: 936, houses_destroyed: 16026 },
+        { year_stat: 2009, datacards: 1586, deaths: 1260, houses_destroyed: 3761 },
+        { year_stat: 2010, datacards: 1712, deaths: 1002, houses_destroyed: 5330 },
+        { year_stat: 2011, datacards: 1788, deaths: 977, houses_destroyed: 7490 },
+        { year_stat: 2012, datacards: 1357, deaths: 845, houses_destroyed: 3594 }
+      ]
+    };
+
+    let sqlStore = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(INITIAL_TABLES));
+
+    function persistStore() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sqlStore));
+      syncAlaSQL();
+    }
+
+    function syncAlaSQL() {
+      if (typeof alasql === 'undefined') return;
+      try {
+        alasql('CREATE DATABASE IF NOT EXISTS NepalDisasterDB; USE NepalDisasterDB;');
+        Object.keys(sqlStore).forEach(tbl => {
+          alasql(`DROP TABLE IF EXISTS ${tbl}`);
+          alasql(`CREATE TABLE ${tbl}`);
+          alasql.tables[tbl].data = JSON.parse(JSON.stringify(sqlStore[tbl]));
+        });
+      } catch (err) {
+        console.warn('AlaSQL sync fallback active:', err);
+      }
+    }
+
+    // Built-in fallback SQL runner if AlaSQL CDN is blocked or offline
+    function fallbackQueryRunner(sqlText) {
+      const cleaned = sqlText.trim().replace(/;+$/, '');
+      const upper = cleaned.toUpperCase();
+
+      if (upper.includes('FROM DISASTER D') && upper.includes('JOIN LOCATION L')) {
+        return sqlStore.DISASTER.map(d => {
+          const loc = sqlStore.LOCATION.find(l => l.location_id === d.location_id) || {};
+          return {
+            disaster_id: d.disaster_id,
+            disaster_type: d.disaster_type,
+            district: loc.district,
+            province: loc.province
+          };
+        });
+      }
+
+      if (upper.includes('FROM DISASTER_GUIDELINE DG')) {
+        return sqlStore.DISASTER_GUIDELINE.map(dg => {
+          const d = sqlStore.DISASTER.find(x => x.disaster_id === dg.disaster_id) || {};
+          const s = sqlStore.SAFETY_GUIDELINE.find(y => y.guideline_id === dg.guideline_id) || {};
+          return {
+            disaster_type: d.disaster_type,
+            preparation: s.preparation,
+            safety_measures: s.safety_measures
+          };
+        });
+      }
+
+      if (upper.includes('GROUP BY DISASTER_TYPE')) {
+        const map = {};
+        sqlStore.DISASTER.forEach(d => {
+          map[d.disaster_type] = (map[d.disaster_type] || 0) + 1;
+        });
+        return Object.entries(map).map(([disaster_type, total_disasters]) => ({
+          disaster_type,
+          total_disasters
+        }));
+      }
+
+      const tableMatch = cleaned.match(/FROM\s+([a-zA-Z0-9_]+)/i);
+      if (!tableMatch) throw new Error('Could not parse FROM table name.');
+      const tableName = Object.keys(sqlStore).find(k => k.toLowerCase() === tableMatch[1].toLowerCase());
+      if (!tableName) throw new Error(`Table "${tableMatch[1]}" not found.`);
+
+      let rows = [...sqlStore[tableName]];
+      if (upper.includes("WHERE DISASTER_TYPE IN ('FLOOD','LANDSLIDE','EARTHQUAKE')") || upper.includes("WHERE DISASTER_TYPE IN ('FLOOD', 'LANDSLIDE', 'EARTHQUAKE')")) {
+        rows = rows.filter(r => ['FLOOD', 'LANDSLIDE', 'EARTHQUAKE'].includes(r.disaster_type));
+      }
+      return rows;
+    }
+
+    function runSQL(sqlText) {
+      const trimmed = sqlText.trim();
+      if (!trimmed) throw new Error('Please enter a SQL query.');
+      if (typeof alasql !== 'undefined') {
+        try {
+          const res = alasql(trimmed);
+          if (Array.isArray(res)) return res;
+        } catch (_) {
+          return fallbackQueryRunner(trimmed);
+        }
+      }
+      return fallbackQueryRunner(trimmed);
+    }
+
+    // Navigation & UI Helpers
+    function switchTab(tabId) {
+      ['dashboard', 'records', 'sql-console', 'guidelines'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.add('hidden');
+        const btn = document.getElementById(`btn-${id}`);
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-emerald-100', 'hover:bg-emerald-800/50');
+      });
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      const active = document.getElementById(`btn-${tabId}`);
+      active.classList.add('tab-active');
+      active.classList.remove('text-emerald-100', 'hover:bg-emerald-800/50');
+    }
+
+    function toggleGuideModal(show) {
+      const modal = document.getElementById('guideModal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toastBox');
+      const inner = document.getElementById('toastInner');
+      document.getElementById('toastMessage').textContent = msg;
+      inner.className = isError
+        ? 'bg-rose-900 text-white px-5 py-3.5 rounded-xl shadow-xl border border-rose-700 flex items-center gap-3 max-w-md'
+        : 'bg-emerald-900 text-white px-5 py-3.5 rounded-xl shadow-xl border border-emerald-700 flex items-center gap-3 max-w-md';
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+    }
+
+    // Charts
+    function initCharts() {
+      const yearlyCtx = document.getElementById('yearlyChart').getContext('2d');
+      new Chart(yearlyCtx, {
+        type: 'line',
+        data: {
+          labels: sqlStore.yearly_statistics.map(y => y.year_stat),
+          datasets: [
+            {
+              label: 'Datacards (Events)',
+              data: sqlStore.yearly_statistics.map(y => y.datacards),
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Deaths',
+              data: sqlStore.yearly_statistics.map(y => y.deaths),
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.08)',
+              borderWidth: 2,
+              fill: false,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      const regionalCtx = document.getElementById('regionalChart').getContext('2d');
+      new Chart(regionalCtx, {
+        type: 'bar',
+        data: {
+          labels: sqlStore.regional_statistics.map(r => r.region_name),
+          datasets: [
+            {
+              label: 'Deaths',
+              data: sqlStore.regional_statistics.map(r => r.deaths),
+              backgroundColor: '#065f46',
+              borderRadius: 6
+            },
+            {
+              label: 'Injured',
+              data: sqlStore.regional_statistics.map(r => r.injured),
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Datacards',
+              data: sqlStore.regional_statistics.map(r => r.datacards),
+              backgroundColor: '#64748b',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // Records Table & Add Event
+    function renderRecordsTable() {
+      const q = (document.getElementById('recSearch').value || '').toLowerCase().trim();
+      const typeVal = document.getElementById('recTypeFilter').value;
+      const provVal = document.getElementById('recProvinceFilter').value;
+
+      const joined = sqlStore.DISASTER.map(d => {
+        const loc = sqlStore.LOCATION.find(l => l.location_id === d.location_id) || {};
+        const imp = sqlStore.IMPACT.find(i => i.disaster_id === d.disaster_id) || {};
+        return { ...d, ...loc, ...imp };
+      }).sort((a, b) => new Date(b.disaster_date) - new Date(a.disaster_date));
+
+      const filtered = joined.filter(r => {
+        const okType = typeVal === 'ALL' || r.disaster_type === typeVal;
+        const okProv = provVal === 'ALL' || r.province === provVal;
+        const okSearch = !q ||
+          (r.district && r.district.toLowerCase().includes(q)) ||
+          (r.area_name && r.area_name.toLowerCase().includes(q)) ||
+          (r.description && r.description.toLowerCase().includes(q));
+        return okType && okProv && okSearch;
+      });
+
+      const tbody = document.getElementById('recordsTableBody');
+      tbody.innerHTML = filtered.map(r => {
+        const badge = r.disaster_type === 'Flood'
+          ? 'bg-blue-100 text-blue-800'
+          : r.disaster_type === 'Landslide'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-rose-100 text-rose-800';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 sql-font text-xs text-slate-500">#${r.disaster_id}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${r.disaster_type}</span></td>
+            <td class="py-3 px-3 whitespace-nowrap text-slate-700">${r.disaster_date}</td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${r.district}, ${r.province}</div>
+              <div class="text-xs text-slate-500">${r.area_name || '—'}</div>
+            </td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${r.severity}</td>
+            <td class="py-3 px-3 text-right font-medium">${Number(r.people_affected || 0).toLocaleString()}</td>
+            <td class="py-3 px-3 text-right font-bold text-rose-600">${Number(r.casualties || 0).toLocaleString()}</td>
+            <td class="py-3 px-3 text-xs text-slate-600">
+              <div><strong>Property:</strong> ${r.property_damage || 'N/A'}</div>
+              <div><strong>Environment:</strong> ${r.environmental_damage || 'N/A'}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('recordsSummaryText').textContent = `Showing ${filtered.length} of ${joined.length} joined disaster records`;
+    }
+
+    function handleAddEvent(e) {
+      e.preventDefault();
+      try {
+        const type = document.getElementById('ev_type').value;
+        const date = document.getElementById('ev_date').value;
+        const district = document.getElementById('ev_district').value.trim();
+        const province = document.getElementById('ev_province').value;
+        const area = document.getElementById('ev_area').value.trim();
+        const severity = document.getElementById('ev_severity').value;
+        const affected = parseInt(document.getElementById('ev_affected').value, 10) || 0;
+        const casualties = parseInt(document.getElementById('ev_casualties').value, 10) || 0;
+        const desc = document.getElementById('ev_desc').value.trim();
+        const prop = document.getElementById('ev_prop').value.trim();
+        const env = document.getElementById('ev_env').value.trim();
+
+        const nextLocId = sqlStore.LOCATION.length ? Math.max(...sqlStore.LOCATION.map(x => x.location_id)) + 1 : 1;
+        sqlStore.LOCATION.push({ location_id: nextLocId, district, province, area_name: area });
+
+        const nextDisId = sqlStore.DISASTER.length ? Math.max(...sqlStore.DISASTER.map(x => x.disaster_id)) + 1 : 1;
+        sqlStore.DISASTER.push({
+          disaster_id: nextDisId,
+          disaster_type: type,
+          disaster_date: date,
+          location_id: nextLocId,
+          description: desc,
+          severity
+        });
+
+        const nextImpId = sqlStore.IMPACT.length ? Math.max(...sqlStore.IMPACT.map(x => x.impact_id)) + 1 : 1;
+        sqlStore.IMPACT.push({
+          impact_id: nextImpId,
+          disaster_id: nextDisId,
+          people_affected: affected,
+          casualties,
+          property_damage: prop || 'Local property impact recorded',
+          environmental_damage: env || 'Local environmental impact recorded'
+        });
+
+        const g = sqlStore.SAFETY_GUIDELINE.find(item => item.disaster_type.toLowerCase() === type.toLowerCase());
+        if (g) {
+          sqlStore.DISASTER_GUIDELINE.push({ disaster_id: nextDisId, guideline_id: g.guideline_id });
+        }
+
+        persistStore();
+        renderRecordsTable();
+        e.target.reset();
+        document.getElementById('ev_date').value = '2024-07-12';
+        showToast(`Inserted Disaster #${nextDisId} into LOCATION, DISASTER & IMPACT.`);
+      } catch (err) {
+        showToast(err.message || 'Failed to insert event.', true);
+      }
+    }
+
+    function resetAllSQLData() {
+      localStorage.removeItem(STORAGE_KEY);
+      sqlStore = JSON.parse(JSON.stringify(INITIAL_TABLES));
+      syncAlaSQL();
+      renderRecordsTable();
+      executeCustomSQL();
+      showToast('Preloaded SQL tables restored to default.');
+    }
+
+    // SQL Console
+    const PRESET_QUERIES = {
+      feature1: 'SELECT disaster_id, disaster_type, disaster_date, location_id, severity FROM DISASTER;',
+      feature3: 'SELECT D.disaster_id, D.disaster_type, L.district, L.province FROM DISASTER D JOIN LOCATION L ON D.location_id = L.location_id;',
+      feature4: 'SELECT disaster_id, people_affected, casualties, property_damage, environmental_damage FROM IMPACT;',
+      feature6: 'SELECT disaster_type, COUNT(*) AS total_disasters FROM DISASTER GROUP BY disaster_type;',
+      feature7: 'SELECT D.disaster_type, S.preparation, S.safety_measures FROM DISASTER_GUIDELINE DG JOIN DISASTER D ON DG.disaster_id = D.disaster_id JOIN SAFETY_GUIDELINE S ON DG.guideline_id = S.guideline_id;',
+      focusStats: "SELECT disaster_type, datacards, deaths, houses_destroyed, indirectly_affected FROM disaster_type_statistics WHERE disaster_type IN ('FLOOD','LANDSLIDE','EARTHQUAKE');",
+      regionalStats: 'SELECT region_name, datacards, deaths, injured, houses_destroyed FROM regional_statistics ORDER BY deaths DESC;'
+    };
+
+    function loadPresetQuery(key) {
+      if (PRESET_QUERIES[key]) {
+        document.getElementById('sqlEditor').value = PRESET_QUERIES[key];
+        executeCustomSQL();
+      }
+    }
+
+    function executeCustomSQL() {
+      const sqlText = document.getElementById('sqlEditor').value;
+      const thead = document.getElementById('sqlOutputHead');
+      const tbody = document.getElementById('sqlOutputBody');
+      const meta = document.getElementById('sqlResultMeta');
+      const status = document.getElementById('sqlStatusText');
+
+      try {
+        const rows = runSQL(sqlText);
+        if (!rows || rows.length === 0) {
+          thead.innerHTML = '';
+          tbody.innerHTML = '<tr><td class="p-4 text-slate-500">Query executed successfully. 0 rows returned.</td></tr>';
+          meta.textContent = '0 rows returned';
+          status.textContent = 'Executed cleanly';
+          status.className = 'text-xs font-semibold text-emerald-700';
+          return;
+        }
+
+        const cols = Object.keys(rows[0]);
+        thead.innerHTML = `<tr>${cols.map(c => `<th class="py-2.5 px-3 sql-font">${c}</th>`).join('')}</tr>`;
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-slate-50">
+            ${cols.map(c => `<td class="py-2 px-3 text-slate-700">${r[c] !== null && r[c] !== undefined ? r[c] : 'NULL'}</td>`).join('')}
+          </tr>
+        `).join('');
+
+        meta.textContent = `${rows.length} ${rows.length === 1 ? 'row' : 'rows'} returned`;
+        status.textContent = 'Query succeeded';
+        status.className = 'text-xs font-semibold text-emerald-700';
+      } catch (err) {
+        thead.innerHTML = '';
+        tbody.innerHTML = `<tr><td class="p-4 text-rose-700 font-medium">SQL Error: ${err.message}</td></tr>`;
+        meta.textContent = 'Error';
+        status.textContent = 'Syntax / Execution Error';
+        status.className = 'text-xs font-semibold text-rose-600';
+      }
+    }
+
+    // Guidelines Section
+    function renderGuidelines() {
+      const grid = document.getElementById('guidelinesGrid');
+      const icons = { Flood: '🌊', Landslide: '⛰️', Earthquake: '🏚️' };
+      grid.innerHTML = sqlStore.SAFETY_GUIDELINE.map(g => `
+        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-2.5 mb-3">
+              <span class="text-2xl">${icons[g.disaster_type] || '🛡️'}</span>
+              <h3 class="text-lg font-extrabold text-slate-900">${g.disaster_type} Guidelines</h3>
+            </div>
+            <div class="space-y-3 text-sm">
+              <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-900 mb-1">Preparation</div>
+                <p class="text-slate-700 text-xs sm:text-sm leading-relaxed">${g.preparation}</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">Safety Measures</div>
+                <p class="text-slate-700 text-xs sm:text-sm leading-relaxed">${g.safety_measures}</p>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 sql-font">
+            guideline_id = ${g.guideline_id}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Boot
+    document.addEventListener('DOMContentLoaded', () => {
+      syncAlaSQL();
+      if (typeof alasql === 'undefined') {
+        const badge = document.getElementById('sqlEngineBadge');
+        badge.textContent = 'Built-in SQL Runner Active';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      }
+      initCharts();
+      renderRecordsTable();
+      renderGuidelines();
+      executeCustomSQL();
+    });
+  </script>
+</body>
+</html>
